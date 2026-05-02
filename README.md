@@ -5,6 +5,7 @@ Backend API for the NexTix movie ticket booking application.
 ## Setup
 
 1. Install dependencies:
+
    ```bash
    npm install
    ```
