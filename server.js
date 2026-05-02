@@ -27,7 +27,7 @@ app.post("/api/auth/signup", (req, res) => {
   }
 
   // Check if user already exists
-  const existingUser = users.find(user => user.email === email);
+  const existingUser = users.find((user) => user.email === email);
   if (existingUser) {
     return res.status(400).json({ error: "User already exists" });
   }
@@ -36,21 +36,30 @@ app.post("/api/auth/signup", (req, res) => {
   const user = { id: users.length + 1, name, email, password };
   users.push(user);
 
-  res.status(201).json({ message: "User created successfully", user: { id: user.id, name, email } });
+  res
+    .status(201)
+    .json({
+      message: "User created successfully",
+      user: { id: user.id, name, email },
+    });
 });
 
 app.post("/api/auth/login", (req, res) => {
   const { email, password } = req.body;
 
   // Find user
-  const user = users.find(u => u.email === email && u.password === password);
+  const user = users.find((u) => u.email === email && u.password === password);
   if (!user) {
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
   // Mock token (in production, use JWT)
   const token = `mock-token-${user.id}`;
-  res.json({ message: "Login successful", token, user: { id: user.id, name: user.name, email } });
+  res.json({
+    message: "Login successful",
+    token,
+    user: { id: user.id, name: user.name, email },
+  });
 });
 
 // API routes
