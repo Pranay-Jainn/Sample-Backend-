@@ -1,0 +1,327 @@
+const Movie = require('../../models/Movie');
+const Event = require('../../models/Event');
+
+// ─── Error Handler ────────────────────────────────────────────────────────────
+const handleError = (res, error, context = '') => {
+  console.error(`[Admin Controller${context ? ` – ${context}` : ''}]`, error);
+  const status = error.statusCode || 500;
+  const body = { error: error.message || 'Internal server error.' };
+  return res.status(status).json(body);
+};
+
+// ─── MOVIES ───────────────────────────────────────────────────────────────────
+
+// GET /api/admin/movies
+exports.getMovies = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, search, genre, isActive } = req.query;
+    
+    const query = {};
+    if (search) {
+      query.title = { $regex: search, $options: 'i' };
+    }
+    if (genre) {
+      query.genre = genre;
+    }
+    if (isActive !== undefined) {
+      query.isActive = isActive === 'true';
+    }
+
+    const movies = await Movie.find(query)
+      .sort({ createdAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit)
+      .populate('createdBy', 'name email');
+
+    const count = await Movie.countDocuments(query);
+
+    return res.status(200).json({
+      movies,
+      totalPages: Math.ceil(count / limit),
+      currentPage: page,
+      total: count,
+    });
+  } catch (error) {
+    return handleError(res, error, 'getMovies');
+  }
+};
+
+// GET /api/admin/movies/:id
+exports.getMovieById = async (req, res) => {
+  try {
+    const movie = await Movie.findById(req.params.id).populate('createdBy', 'name email');
+    
+    if (!movie) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+
+    return res.status(200).json({ movie });
+  } catch (error) {
+    return handleError(res, error, 'getMovieById');
+  }
+};
+
+// POST /api/admin/movies
+exports.createMovie = async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      poster,
+      trailerUrl,
+      duration,
+      genre,
+      language,
+      releaseDate,
+      rating,
+    } = req.body;
+
+    if (!title || !description || !poster || !duration || !genre || !language || !releaseDate) {
+      return res.status(400).json({
+        error: 'Title, description, poster, duration, genre, language, and release date are required.',
+      });
+    }
+
+    const movie = await Movie.create({
+      title,
+      description,
+      poster,
+      trailerUrl,
+      duration,
+      genre: Array.isArray(genre) ? genre : [genre],
+      language: Array.isArray(language) ? language : [language],
+      releaseDate,
+      rating,
+      createdBy: req.user._id,
+    });
+
+    return res.status(201).json({
+      message: 'Movie created successfully.',
+      movie,
+    });
+  } catch (error) {
+    return handleError(res, error, 'createMovie');
+  }
+};
+
+// PUT /api/admin/movies/:id
+exports.updateMovie = async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      poster,
+      trailerUrl,
+      duration,
+      genre,
+      language,
+      releaseDate,
+      rating,
+      isActive,
+    } = req.body;
+
+    const movie = await Movie.findById(req.params.id);
+
+    if (!movie) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+
+    // Update fields
+    if (title !== undefined) movie.title = title;
+    if (description !== undefined) movie.description = description;
+    if (poster !== undefined) movie.poster = poster;
+    if (trailerUrl !== undefined) movie.trailerUrl = trailerUrl;
+    if (duration !== undefined) movie.duration = duration;
+    if (genre !== undefined) movie.genre = Array.isArray(genre) ? genre : [genre];
+    if (language !== undefined) movie.language = Array.isArray(language) ? language : [language];
+    if (releaseDate !== undefined) movie.releaseDate = releaseDate;
+    if (rating !== undefined) movie.rating = rating;
+    if (isActive !== undefined) movie.isActive = isActive;
+
+    await movie.save();
+
+    return res.status(200).json({
+      message: 'Movie updated successfully.',
+      movie,
+    });
+  } catch (error) {
+    return handleError(res, error, 'updateMovie');
+  }
+};
+
+// DELETE /api/admin/movies/:id
+exports.deleteMovie = async (req, res) => {
+  try {
+    const movie = await Movie.findById(req.params.id);
+
+    if (!movie) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+
+    await movie.deleteOne();
+
+    return res.status(200).json({
+      message: 'Movie deleted successfully.',
+    });
+  } catch (error) {
+    return handleError(res, error, 'deleteMovie');
+  }
+};
+
+// ─── EVENTS ───────────────────────────────────────────────────────────────────
+
+// GET /api/admin/events
+exports.getEvents = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, search, category, isActive } = req.query;
+    
+    const query = {};
+    if (search) {
+      query.title = { $regex: search, $options: 'i' };
+    }
+    if (category) {
+      query.category = category;
+    }
+    if (isActive !== undefined) {
+      query.isActive = isActive === 'true';
+    }
+
+    const events = await Event.find(query)
+      .sort({ date: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit)
+      .populate('createdBy', 'name email');
+
+    const count = await Event.countDocuments(query);
+
+    return res.status(200).json({
+      events,
+      totalPages: Math.ceil(count / limit),
+      currentPage: page,
+      total: count,
+    });
+  } catch (error) {
+    return handleError(res, error, 'getEvents');
+  }
+};
+
+// GET /api/admin/events/:id
+exports.getEventById = async (req, res) => {
+  try {
+    const event = await Event.findById(req.params.id).populate('createdBy', 'name email');
+    
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    return res.status(200).json({ event });
+  } catch (error) {
+    return handleError(res, error, 'getEventById');
+  }
+};
+
+// POST /api/admin/events
+exports.createEvent = async (req, res) => {
+  try {
+    const { title, description, image, location, date, price, category } = req.body;
+
+    if (!title || !description || !image || !location || !date || price === undefined) {
+      return res.status(400).json({
+        error: 'Title, description, image, location, date, and price are required.',
+      });
+    }
+
+    const event = await Event.create({
+      title,
+      description,
+      image,
+      location,
+      date,
+      price,
+      category,
+      createdBy: req.user._id,
+    });
+
+    return res.status(201).json({
+      message: 'Event created successfully.',
+      event,
+    });
+  } catch (error) {
+    return handleError(res, error, 'createEvent');
+  }
+};
+
+// PUT /api/admin/events/:id
+exports.updateEvent = async (req, res) => {
+  try {
+    const { title, description, image, location, date, price, category, isActive } = req.body;
+
+    const event = await Event.findById(req.params.id);
+
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    // Update fields
+    if (title !== undefined) event.title = title;
+    if (description !== undefined) event.description = description;
+    if (image !== undefined) event.image = image;
+    if (location !== undefined) event.location = location;
+    if (date !== undefined) event.date = date;
+    if (price !== undefined) event.price = price;
+    if (category !== undefined) event.category = category;
+    if (isActive !== undefined) event.isActive = isActive;
+
+    await event.save();
+
+    return res.status(200).json({
+      message: 'Event updated successfully.',
+      event,
+    });
+  } catch (error) {
+    return handleError(res, error, 'updateEvent');
+  }
+};
+
+// DELETE /api/admin/events/:id
+exports.deleteEvent = async (req, res) => {
+  try {
+    const event = await Event.findById(req.params.id);
+
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    await event.deleteOne();
+
+    return res.status(200).json({
+      message: 'Event deleted successfully.',
+    });
+  } catch (error) {
+    return handleError(res, error, 'deleteEvent');
+  }
+};
+
+// ─── DASHBOARD STATS ──────────────────────────────────────────────────────────
+
+exports.getDashboardStats = async (req, res) => {
+  try {
+    const [totalMovies, activeMovies, totalEvents, activeEvents] = await Promise.all([
+      Movie.countDocuments(),
+      Movie.countDocuments({ isActive: true }),
+      Event.countDocuments(),
+      Event.countDocuments({ isActive: true }),
+    ]);
+
+    return res.status(200).json({
+      stats: {
+        totalMovies,
+        activeMovies,
+        totalEvents,
+        activeEvents,
+      },
+    });
+  } catch (error) {
+    return handleError(res, error, 'getDashboardStats');
+  }
+};

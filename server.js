@@ -1,78 +1,62 @@
-const express = require("express");
-const cors = require("cors");
-require("dotenv").config();
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const connectDB = require('./src/config/db');
+
+// Import routes
+const authRoutes = require('./src/modules/auth/auth.routes');
+const adminRoutes = require('./src/modules/admin/admin.routes');
+const moviesRoutes = require('./src/modules/movies/movies.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// In-memory user storage (replace with database in production)
-const users = [];
-
-// Middleware
-app.use(cors());
+// ─── Security & Middleware ────────────────────────────────────────────────────
+app.use(helmet());
+app.use(cors({
+  origin: process.env.CLIENT_URL || 'http://localhost:3000',
+  credentials: true,
+}));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Basic route
-app.get("/", (req, res) => {
-  res.json({ message: "Welcome to NexTix Backend API" });
-});
+// ─── Database Connection ──────────────────────────────────────────────────────
+connectDB();
 
-// Auth routes
-app.post("/api/auth/signup", (req, res) => {
-  const { name, email, password } = req.body;
-
-  // Basic validation
-  if (!name || !email || !password) {
-    return res.status(400).json({ error: "All fields are required" });
-  }
-
-  // Check if user already exists
-  const existingUser = users.find((user) => user.email === email);
-  if (existingUser) {
-    return res.status(400).json({ error: "User already exists" });
-  }
-
-  // Create user (in production, hash password)
-  const user = { id: users.length + 1, name, email, password };
-  users.push(user);
-
-  res
-    .status(201)
-    .json({
-      message: "User created successfully",
-      user: { id: user.id, name, email },
-    });
-});
-
-app.post("/api/auth/login", (req, res) => {
-  const { email, password } = req.body;
-
-  // Find user
-  const user = users.find((u) => u.email === email && u.password === password);
-  if (!user) {
-    return res.status(401).json({ error: "Invalid credentials" });
-  }
-
-  // Mock token (in production, use JWT)
-  const token = `mock-token-${user.id}`;
+// ─── Routes ───────────────────────────────────────────────────────────────────
+app.get('/', (req, res) => {
   res.json({
-    message: "Login successful",
-    token,
-    user: { id: user.id, name: user.name, email },
+    message: 'Welcome to NexTix API',
+    version: '1.0.0',
+    endpoints: {
+      auth: '/api/auth',
+      admin: '/api/admin',
+      movies: '/api/movies',
+    },
   });
 });
 
-// API routes
-app.get("/api/movies", (req, res) => {
-  // Placeholder for movies endpoint
-  res.json({ movies: [] });
+app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/movies', moviesRoutes);
+
+// ─── 404 Handler ──────────────────────────────────────────────────────────────
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found' });
 });
 
-app.get("/api/theatres", (req, res) => {
-  // Placeholder for theatres endpoint
-  res.json({ theatres: [] });
+// ─── Global Error Handler ─────────────────────────────────────────────────────
+app.use((err, req, res, next) => {
+  console.error('Unhandled error:', err);
+  res.status(err.statusCode || 500).json({
+    error: err.message || 'Internal server error',
+  });
 });
 
+// ─── Start Server ─────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
+
+module.exports = app;
