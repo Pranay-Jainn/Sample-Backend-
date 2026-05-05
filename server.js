@@ -1,23 +1,28 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
-const connectDB = require('./src/config/db');
+require("dotenv").config();
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const connectDB = require("./src/config/db");
 
 // Import routes
-const authRoutes = require('./src/modules/auth/auth.routes');
-const adminRoutes = require('./src/modules/admin/admin.routes');
-const moviesRoutes = require('./src/modules/movies/movies.routes');
+const authRoutes = require("./src/modules/auth/auth.routes");
+const adminRoutes = require("./src/modules/admin/admin.routes");
+const moviesRoutes = require("./src/modules/movies/movies.routes");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 // ─── Security & Middleware ────────────────────────────────────────────────────
 app.use(helmet());
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:3000',
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || [
+      "http://localhost:3000",
+      "https://nextix-booking.netlify.app",
+    ],
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -25,32 +30,32 @@ app.use(express.urlencoded({ extended: true }));
 connectDB();
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
-app.get('/', (req, res) => {
+app.get("/", (req, res) => {
   res.json({
-    message: 'Welcome to NexTix API',
-    version: '1.0.0',
+    message: "Welcome to NexTix API",
+    version: "1.0.0",
     endpoints: {
-      auth: '/api/auth',
-      admin: '/api/admin',
-      movies: '/api/movies',
+      auth: "/api/auth",
+      admin: "/api/admin",
+      movies: "/api/movies",
     },
   });
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/movies', moviesRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/movies", moviesRoutes);
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {
-  res.status(404).json({ error: 'Route not found' });
+  res.status(404).json({ error: "Route not found" });
 });
 
 // ─── Global Error Handler ─────────────────────────────────────────────────────
 app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
+  console.error("Unhandled error:", err);
   res.status(err.statusCode || 500).json({
-    error: err.message || 'Internal server error',
+    error: err.message || "Internal server error",
   });
 });
 
