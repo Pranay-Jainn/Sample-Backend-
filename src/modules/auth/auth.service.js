@@ -114,7 +114,10 @@ const signup = async ({ name, email, password, phone, isAdmin, adminSecret }) =>
     });
   }
 
-  await sendOTPEmail(normalizedEmail, otp, "signup", name);
+  // Send email asynchronously - don't block response
+  sendOTPEmail(normalizedEmail, otp, "signup", name).catch((emailError) => {
+    console.error('⚠️ Email sending failed (non-blocking):', emailError.message);
+  });
 
   return { email: normalizedEmail };
 };
@@ -251,7 +254,10 @@ const sendLoginOtp = async ({ email }) => {
   user.otpLastSentAt = new Date();
   await user.save({ validateBeforeSave: false });
 
-  await sendOTPEmail(email, otp, "login", user.name);
+  // Send email asynchronously - don't block response
+  sendOTPEmail(email, otp, "login", user.name).catch((emailError) => {
+    console.error('⚠️ Email sending failed (non-blocking):', emailError.message);
+  });
 };
 
 /**
@@ -351,7 +357,10 @@ const resendOtp = async ({ email, type }) => {
   user.otpLastSentAt = new Date();
   await user.save({ validateBeforeSave: false });
 
-  await sendOTPEmail(email, otp, type, user.name);
+  // Send email asynchronously - don't block response
+  sendOTPEmail(email, otp, type, user.name).catch((emailError) => {
+    console.error('⚠️ Email sending failed (non-blocking):', emailError.message);
+  });
 };
 
 /**

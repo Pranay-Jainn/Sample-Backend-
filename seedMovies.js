@@ -147,7 +147,7 @@ const sampleMovies = [
   {
     title: "KGF Chapter 2",
     description: "The blood-soaked land of Kolar Gold Fields (KGF) has a new overlord now - Rocky, whose name strikes fear in the heart of his foes.",
-    poster: "https://images.unsplash.com/photo-1489599735734-79b4169c4388?w=400&h=600&fit=crop",
+    poster: "https://images.unsplash.com/photo-1616530940355-351fabd9524b?q=80&w=735&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     trailerUrl: "https://www.youtube.com/watch?v=JKa05nyUmuQ",
     duration: 168,
     genre: ["Action", "Crime", "Drama"],

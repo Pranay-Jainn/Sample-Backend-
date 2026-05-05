@@ -2,6 +2,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const Movie = require('./src/models/Movie');
+const User = require('./src/models/User'); // Import User model
 
 const listMovies = async () => {
   try {
@@ -14,6 +15,7 @@ const listMovies = async () => {
     
     movies.forEach((movie, index) => {
       console.log(`${index + 1}. ${movie.title}`);
+      console.log(`   Poster: ${movie.poster}`);
       console.log(`   Genre: ${movie.genre.join(', ')}`);
       console.log(`   Duration: ${movie.duration} min`);
       console.log(`   Language: ${movie.language.join(', ')}`);

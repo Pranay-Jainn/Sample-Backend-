@@ -63,6 +63,29 @@ const movieSchema = new mongoose.Schema(
       max: [10, 'Rating cannot be more than 10'],
       default: 7.5,
     },
+    // OTT + Booking Hybrid Fields
+    releaseType: {
+      type: String,
+      enum: ['theatre', 'ott', 'both'],
+      default: 'theatre',
+      required: true,
+    },
+    isNowShowing: {
+      type: Boolean,
+      default: true,
+    },
+    ottPlatformUrl: {
+      type: String,
+      trim: true,
+    },
+    cast: {
+      type: [String],
+      default: [],
+    },
+    director: {
+      type: String,
+      trim: true,
+    },
     isActive: {
       type: Boolean,
       default: true,

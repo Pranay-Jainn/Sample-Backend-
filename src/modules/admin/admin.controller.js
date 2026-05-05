@@ -1,6 +1,58 @@
 const Movie = require('../../models/Movie');
 const Event = require('../../models/Event');
 
+// Helper function to validate and normalize image URLs
+const validateImageUrl = (url) => {
+  if (!url || typeof url !== 'string') {
+    return { valid: false, error: 'Image URL is required' };
+  }
+
+  const trimmedUrl = url.trim();
+
+  // Check for Google redirect/share links
+  if (trimmedUrl.includes('google.com/url') || trimmedUrl.includes('google.com/imgres')) {
+    return { valid: false, error: 'Google redirect links are not supported. Please use direct image URLs.' };
+  }
+
+  // Check for blob URLs
+  if (trimmedUrl.startsWith('blob:')) {
+    return { valid: false, error: 'Blob URLs are not supported. Please use hosted image URLs.' };
+  }
+
+  // Check for data URLs
+  if (trimmedUrl.startsWith('data:')) {
+    return { valid: false, error: 'Data URLs are not supported. Please upload image to a hosting service.' };
+  }
+
+  // Check if URL is valid
+  try {
+    const urlObj = new URL(trimmedUrl);
+    
+    // Must be http or https
+    if (!['http:', 'https:'].includes(urlObj.protocol)) {
+      return { valid: false, error: 'Image URL must use HTTP or HTTPS protocol' };
+    }
+
+    // Check for common image extensions (optional but recommended)
+    const validExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg'];
+    const hasValidExtension = validExtensions.some(ext => 
+      urlObj.pathname.toLowerCase().endsWith(ext)
+    );
+
+    // Allow URLs without extensions if they're from known image hosting services
+    const knownImageHosts = ['unsplash.com', 'imgur.com', 'cloudinary.com', 'amazonaws.com'];
+    const isKnownHost = knownImageHosts.some(host => urlObj.hostname.includes(host));
+
+    if (!hasValidExtension && !isKnownHost) {
+      console.warn(`⚠️ Image URL may not be a direct image link: ${trimmedUrl}`);
+    }
+
+    return { valid: true, url: trimmedUrl };
+  } catch (error) {
+    return { valid: false, error: 'Invalid URL format' };
+  }
+};
+
 // ─── Error Handler ────────────────────────────────────────────────────────────
 const handleError = (res, error, context = '') => {
   console.error(`[Admin Controller${context ? ` – ${context}` : ''}]`, error);
@@ -74,6 +126,11 @@ exports.createMovie = async (req, res) => {
       language,
       releaseDate,
       rating,
+      releaseType,
+      isNowShowing,
+      ottPlatformUrl,
+      cast,
+      director,
     } = req.body;
 
     if (!title || !description || !poster || !duration || !genre || !language || !releaseDate) {
@@ -82,18 +139,33 @@ exports.createMovie = async (req, res) => {
       });
     }
 
+    // Validate poster URL
+    const posterValidation = validateImageUrl(poster);
+    if (!posterValidation.valid) {
+      return res.status(400).json({
+        error: `Invalid poster URL: ${posterValidation.error}`,
+      });
+    }
+
     const movie = await Movie.create({
       title,
       description,
-      poster,
+      poster: posterValidation.url,
       trailerUrl,
       duration,
       genre: Array.isArray(genre) ? genre : [genre],
       language: Array.isArray(language) ? language : [language],
       releaseDate,
       rating,
+      releaseType: releaseType || 'theatre',
+      isNowShowing: isNowShowing !== undefined ? isNowShowing : true,
+      ottPlatformUrl: ottPlatformUrl || undefined,
+      cast: cast || [],
+      director: director || undefined,
       createdBy: req.user._id,
     });
+
+    console.log('✅ Movie created:', movie.title, '| Type:', movie.releaseType, '| Poster:', movie.poster);
 
     return res.status(201).json({
       message: 'Movie created successfully.',
@@ -118,6 +190,11 @@ exports.updateMovie = async (req, res) => {
       releaseDate,
       rating,
       isActive,
+      releaseType,
+      isNowShowing,
+      ottPlatformUrl,
+      cast,
+      director,
     } = req.body;
 
     const movie = await Movie.findById(req.params.id);
@@ -126,10 +203,20 @@ exports.updateMovie = async (req, res) => {
       return res.status(404).json({ error: 'Movie not found.' });
     }
 
-    // Update fields
+    // Validate poster URL if it's being updated
+    if (poster !== undefined && poster !== movie.poster) {
+      const posterValidation = validateImageUrl(poster);
+      if (!posterValidation.valid) {
+        return res.status(400).json({
+          error: `Invalid poster URL: ${posterValidation.error}`,
+        });
+      }
+      movie.poster = posterValidation.url;
+    }
+
+    // Update other fields
     if (title !== undefined) movie.title = title;
     if (description !== undefined) movie.description = description;
-    if (poster !== undefined) movie.poster = poster;
     if (trailerUrl !== undefined) movie.trailerUrl = trailerUrl;
     if (duration !== undefined) movie.duration = duration;
     if (genre !== undefined) movie.genre = Array.isArray(genre) ? genre : [genre];
@@ -137,8 +224,15 @@ exports.updateMovie = async (req, res) => {
     if (releaseDate !== undefined) movie.releaseDate = releaseDate;
     if (rating !== undefined) movie.rating = rating;
     if (isActive !== undefined) movie.isActive = isActive;
+    if (releaseType !== undefined) movie.releaseType = releaseType;
+    if (isNowShowing !== undefined) movie.isNowShowing = isNowShowing;
+    if (ottPlatformUrl !== undefined) movie.ottPlatformUrl = ottPlatformUrl;
+    if (cast !== undefined) movie.cast = cast;
+    if (director !== undefined) movie.director = director;
 
     await movie.save();
+
+    console.log('✅ Movie updated:', movie.title, '| Type:', movie.releaseType, '| Poster:', movie.poster);
 
     return res.status(200).json({
       message: 'Movie updated successfully.',

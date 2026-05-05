@@ -5,6 +5,7 @@ const createTransporter = () => {
     host: process.env.EMAIL_HOST,
     port: parseInt(process.env.EMAIL_PORT, 10),
     secure: process.env.EMAIL_PORT === '465',
+    service: "gmail",
     auth: {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS,
@@ -78,32 +79,47 @@ const getOtpEmailHTML = (otp, type, name) => {
 };
 
 const sendOTPEmail = async (to, otp, type = 'signup', name = '') => {
-  // Always log the OTP to the console for easy development without email setup
   console.log(`\n=========================================`);
   console.log(`🔑 DEV MODE: OTP for ${to} is: ${otp}`);
   console.log(`=========================================\n`);
 
-  // Skip sending email if credentials are not configured
-  if (!process.env.EMAIL_PASS || process.env.EMAIL_PASS === 'your_16_char_app_password' || process.env.EMAIL_PASS === 'your_gmail_app_password') {
-    console.log(`⚠️ Email not sent because SMTP credentials are not configured. Use the OTP printed above.`);
-    return;
+  // If SMTP not configured, just log and return (don't throw)
+  if (!process.env.EMAIL_PASS || process.env.EMAIL_PASS.includes('your_')) {
+    console.log(`⚠️ Email not sent because SMTP credentials are not configured.`);
+    return { success: false, reason: 'SMTP not configured' };
   }
 
+  // Create transporter and send email without verification
+  // This makes it truly non-blocking
   const transporter = createTransporter();
 
-  const subject =
-    type === 'signup'
-      ? '🎟️ NexTix — Verify Your Email'
-      : '🔐 NexTix — Your Login OTP';
+  try {
+    console.log("📡 Sending email (no verification)...");
 
-  const mailOptions = {
-    from: process.env.EMAIL_FROM,
-    to,
-    subject,
-    html: getOtpEmailHTML(otp, type, name),
-  };
+    const info = await transporter.sendMail({
+      from: process.env.EMAIL_FROM,
+      to,
+      subject:
+        type === 'signup'
+          ? '🎟️ NexTix — Verify Your Email'
+          : '🔐 NexTix — Your Login OTP',
+      html: getOtpEmailHTML(otp, type, name),
+    });
 
-  await transporter.sendMail(mailOptions);
+    console.log("✅ Email sent successfully:", info.messageId);
+    return { success: true, messageId: info.messageId };
+
+  } catch (error) {
+    console.error("❌ Email sending failed:", error.message);
+    console.error("Error details:", {
+      code: error.code,
+      command: error.command,
+      response: error.response,
+    });
+    
+    // Don't throw - just return error info
+    return { success: false, error: error.message };
+  }
 };
 
 module.exports = { sendOTPEmail };
