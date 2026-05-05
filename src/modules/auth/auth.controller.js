@@ -151,6 +151,40 @@ exports.resendOtp = async (req, res) => {
   }
 };
 
+// ─── POST /api/auth/send-password-reset-otp ───────────────────────────────────
+exports.sendPasswordResetOtp = async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: "Email is required." });
+  }
+
+  try {
+    await authService.sendPasswordResetOtp({ email });
+    return res.status(200).json({ message: "Password reset OTP sent to your email." });
+  } catch (error) {
+    return handleError(res, error, "sendPasswordResetOtp");
+  }
+};
+
+// ─── POST /api/auth/reset-password ────────────────────────────────────────────
+exports.resetPassword = async (req, res) => {
+  const { email, otp, newPassword } = req.body;
+
+  if (!email || !otp || !newPassword) {
+    return res.status(400).json({ error: "Email, OTP, and new password are required." });
+  }
+
+  try {
+    const result = await authService.resetPassword({ email, otp, newPassword });
+    return res.status(200).json({
+      message: result.message,
+    });
+  } catch (error) {
+    return handleError(res, error, "resetPassword");
+  }
+};
+
 // ─── GET /api/auth/me ─────────────────────────────────────────────────────────
 exports.getMe = async (req, res) => {
   try {

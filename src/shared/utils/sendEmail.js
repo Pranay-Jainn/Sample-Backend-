@@ -15,9 +15,12 @@ const createTransporter = () => {
 
 const getOtpEmailHTML = (otp, type, name) => {
   const isSignup = type === 'signup';
-  const heading = isSignup ? 'Verify Your Email' : 'Your Login OTP';
+  const isPasswordReset = type === 'password-reset';
+  const heading = isSignup ? 'Verify Your Email' : isPasswordReset ? 'Reset Your Password' : 'Your Login OTP';
   const subtext = isSignup
     ? 'You\'re almost there! Use the code below to verify your NexTix account.'
+    : isPasswordReset
+    ? 'Use the code below to reset your NexTix account password.'
     : 'Use the code below to log in to your NexTix account.';
 
   return `
@@ -102,6 +105,8 @@ const sendOTPEmail = async (to, otp, type = 'signup', name = '') => {
       subject:
         type === 'signup'
           ? '🎟️ NexTix — Verify Your Email'
+          : type === 'password-reset'
+          ? '🔐 NexTix — Reset Your Password'
           : '🔐 NexTix — Your Login OTP',
       html: getOtpEmailHTML(otp, type, name),
     });

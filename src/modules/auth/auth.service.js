@@ -364,6 +364,100 @@ const resendOtp = async ({ email, type }) => {
 };
 
 /**
+ * Send password reset OTP to a verified user.
+ */
+const sendPasswordResetOtp = async ({ email }) => {
+  const user = await User.findOne({ email: email.toLowerCase() }).select(
+    "+otpLastSentAt"
+  );
+
+  if (!user) {
+    const err = new Error("No account found with this email.");
+    err.statusCode = 404;
+    throw err;
+  }
+  if (!user.isVerified) {
+    const err = new Error(
+      "Account not verified. Please complete signup verification first."
+    );
+    err.statusCode = 403;
+    throw err;
+  }
+
+  const cooldownLeft = getCooldownSecondsLeft(user.otpLastSentAt);
+  if (cooldownLeft > 0) {
+    const err = new Error(
+      `Please wait ${cooldownLeft} seconds before requesting a new OTP.`
+    );
+    err.statusCode = 429;
+    err.cooldownSeconds = cooldownLeft;
+    throw err;
+  }
+
+  const otp = generateOTP();
+  user.otp = otp;
+  user.otpExpiry = new Date(Date.now() + OTP_EXPIRY_MS);
+  user.otpType = "password-reset";
+  user.otpLastSentAt = new Date();
+  await user.save({ validateBeforeSave: false });
+
+  // Send email asynchronously - don't block response
+  sendOTPEmail(email, otp, "password-reset", user.name).catch((emailError) => {
+    console.error('⚠️ Email sending failed (non-blocking):', emailError.message);
+  });
+};
+
+/**
+ * Reset password using OTP verification.
+ */
+const resetPassword = async ({ email, otp, newPassword }) => {
+  const passwordErrors = validatePassword(newPassword);
+  if (passwordErrors.length > 0) {
+    const err = new Error(passwordErrors[0]);
+    err.statusCode = 400;
+    err.details = passwordErrors;
+    throw err;
+  }
+
+  const user = await User.findOne({ email: email.toLowerCase() }).select(
+    "+otp +otpExpiry +otpType +password"
+  );
+
+  if (!user) {
+    const err = new Error("No account found with this email.");
+    err.statusCode = 404;
+    throw err;
+  }
+  if (!user.isVerified) {
+    const err = new Error("Account not verified.");
+    err.statusCode = 403;
+    throw err;
+  }
+  if (user.otpType !== "password-reset") {
+    const err = new Error("No password reset OTP was requested for this account.");
+    err.statusCode = 400;
+    throw err;
+  }
+  if (!user.isOtpValid(otp)) {
+    const err = new Error(
+      "Invalid or expired OTP. Please request a new one."
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // Update password
+  user.password = newPassword; // pre-save hook will hash it
+  user.otp = undefined;
+  user.otpExpiry = undefined;
+  user.otpType = undefined;
+  user.otpLastSentAt = undefined;
+  await user.save();
+
+  return { message: "Password reset successfully." };
+};
+
+/**
  * Return the currently authenticated user's profile.
  */
 const getMe = async (userId) => {
@@ -391,5 +485,7 @@ module.exports = {
   sendLoginOtp,
   verifyLoginOtp,
   resendOtp,
+  sendPasswordResetOtp,
+  resetPassword,
   getMe,
 };

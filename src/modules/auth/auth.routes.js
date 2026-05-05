@@ -16,6 +16,8 @@ router.post("/login", loginLimiter, controller.login);
 router.post("/send-login-otp", otpLimiter, controller.sendLoginOtp);
 router.post("/verify-login-otp", otpLimiter, controller.verifyLoginOtp);
 router.post("/resend-otp", otpLimiter, controller.resendOtp);
+router.post("/send-password-reset-otp", otpLimiter, controller.sendPasswordResetOtp);
+router.post("/reset-password", otpLimiter, controller.resetPassword);
 
 // Protected route
 router.get("/me", protect, controller.getMe);
