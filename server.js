@@ -21,7 +21,7 @@ app.use(
     origin: [
       process.env.CLIENT_URL,
       "http://localhost:3000",
-      "https://nextix-booking.netlify.app",
+      "https://nex-tix-frontend.vercel.app",
     ],
     credentials: true,
   }),
