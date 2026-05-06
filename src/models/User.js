@@ -96,7 +96,7 @@ userSchema.methods.isOtpValid = function (candidateOtp) {
 };
 
 // ─── Indexes ──────────────────────────────────────────────────────────────────
-userSchema.index({ email: 1 });
+// unique: true on email field already creates an index.
 
 const User = mongoose.model('User', userSchema);
 

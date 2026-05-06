@@ -23,6 +23,7 @@ exports.getEvents = async (req, res) => {
     const count = await Event.countDocuments(query);
 
     return res.status(200).json({
+      success: true,
       events,
       totalPages: Math.ceil(count / limit),
       currentPage: Number(page),

@@ -31,4 +31,25 @@ router.post('/dining', controller.createDining);
 router.put('/dining/:id', controller.updateDining);
 router.delete('/dining/:id', controller.deleteDining);
 
+// Play routes
+router.get('/plays', controller.getPlays);
+router.get('/plays/:id', controller.getPlayById);
+router.post('/plays', controller.createPlay);
+router.put('/plays/:id', controller.updatePlay);
+router.delete('/plays/:id', controller.deletePlay);
+
+// Sport routes
+router.get('/sports', controller.getSports);
+router.get('/sports/:id', controller.getSportById);
+router.post('/sports', controller.createSport);
+router.put('/sports/:id', controller.updateSport);
+router.delete('/sports/:id', controller.deleteSport);
+
+// Activity routes
+router.get('/activities', controller.getActivities);
+router.get('/activities/:id', controller.getActivityById);
+router.post('/activities', controller.createActivity);
+router.put('/activities/:id', controller.updateActivity);
+router.delete('/activities/:id', controller.deleteActivity);
+
 module.exports = router;

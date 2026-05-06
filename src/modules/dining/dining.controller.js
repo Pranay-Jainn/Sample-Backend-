@@ -23,6 +23,7 @@ exports.getDining = async (req, res) => {
     const count = await Dining.countDocuments(query);
 
     return res.status(200).json({
+      success: true,
       dining,
       totalPages: Math.ceil(count / limit),
       currentPage: Number(page),

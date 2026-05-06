@@ -1,6 +1,9 @@
 const Movie = require('../../models/Movie');
 const Event = require('../../models/Event');
 const Dining = require('../../models/Dining');
+const Play = require('../../models/Play');
+const Sport = require('../../models/Sport');
+const Activity = require('../../models/Activity');
 
 // Helper function to validate and normalize image URLs
 const validateImageUrl = (url) => {
@@ -525,6 +528,233 @@ exports.getDashboardStats = async (req, res) => {
         activeEvents,
         totalDining,
         activeDining,
+      },
+    });
+  } catch (error) {
+    return handleError(res, error, 'getDashboardStats');
+  }
+};
+
+// ─── Play Management ──────────────────────────────────────────────────────────
+
+exports.getPlays = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, search, genre, isActive } = req.query;
+    const query = {};
+    if (search) query.title = { $regex: search, $options: 'i' };
+    if (genre) query.genre = genre;
+    if (isActive !== undefined) query.isActive = isActive === 'true';
+
+    const plays = await Play.find(query)
+      .sort({ createdAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit);
+
+    const count = await Play.countDocuments(query);
+    return res.status(200).json({ plays, totalPages: Math.ceil(count / limit), currentPage: page, total: count });
+  } catch (error) {
+    return handleError(res, error, 'getPlays');
+  }
+};
+
+exports.getPlayById = async (req, res) => {
+  try {
+    const play = await Play.findById(req.params.id);
+    if (!play) return res.status(404).json({ error: 'Play not found.' });
+    return res.status(200).json({ play });
+  } catch (error) {
+    return handleError(res, error, 'getPlayById');
+  }
+};
+
+exports.createPlay = async (req, res) => {
+  try {
+    const play = await Play.create(req.body);
+    return res.status(201).json({ message: 'Play created successfully.', play });
+  } catch (error) {
+    return handleError(res, error, 'createPlay');
+  }
+};
+
+exports.updatePlay = async (req, res) => {
+  try {
+    const play = await Play.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!play) return res.status(404).json({ error: 'Play not found.' });
+    return res.status(200).json({ message: 'Play updated successfully.', play });
+  } catch (error) {
+    return handleError(res, error, 'updatePlay');
+  }
+};
+
+exports.deletePlay = async (req, res) => {
+  try {
+    const play = await Play.findById(req.params.id);
+    if (!play) return res.status(404).json({ error: 'Play not found.' });
+    await play.deleteOne();
+    return res.status(200).json({ message: 'Play deleted successfully.' });
+  } catch (error) {
+    return handleError(res, error, 'deletePlay');
+  }
+};
+
+// ─── SPORTS ──────────────────────────────────────────────────────────────────
+
+exports.getSports = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, search, category, isActive } = req.query;
+    const query = {};
+    if (search) query.title = { $regex: search, $options: 'i' };
+    if (category) query.category = category;
+    if (isActive !== undefined) query.isActive = isActive === 'true';
+
+    const sports = await Sport.find(query)
+      .sort({ createdAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit);
+
+    const count = await Sport.countDocuments(query);
+    return res.status(200).json({ sports, totalPages: Math.ceil(count / limit), currentPage: page, total: count });
+  } catch (error) {
+    return handleError(res, error, 'getSports');
+  }
+};
+
+exports.getSportById = async (req, res) => {
+  try {
+    const sport = await Sport.findById(req.params.id);
+    if (!sport) return res.status(404).json({ error: 'Sport not found.' });
+    return res.status(200).json({ sport });
+  } catch (error) {
+    return handleError(res, error, 'getSportById');
+  }
+};
+
+exports.createSport = async (req, res) => {
+  try {
+    const sport = await Sport.create(req.body);
+    return res.status(201).json({ message: 'Sport created successfully.', sport });
+  } catch (error) {
+    return handleError(res, error, 'createSport');
+  }
+};
+
+exports.updateSport = async (req, res) => {
+  try {
+    const sport = await Sport.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!sport) return res.status(404).json({ error: 'Sport not found.' });
+    return res.status(200).json({ message: 'Sport updated successfully.', sport });
+  } catch (error) {
+    return handleError(res, error, 'updateSport');
+  }
+};
+
+exports.deleteSport = async (req, res) => {
+  try {
+    const sport = await Sport.findById(req.params.id);
+    if (!sport) return res.status(404).json({ error: 'Sport not found.' });
+    await sport.deleteOne();
+    return res.status(200).json({ message: 'Sport deleted successfully.' });
+  } catch (error) {
+    return handleError(res, error, 'deleteSport');
+  }
+};
+
+// ─── ACTIVITIES ──────────────────────────────────────────────────────────────
+
+exports.getActivities = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, search, category, isActive } = req.query;
+    const query = {};
+    if (search) query.title = { $regex: search, $options: 'i' };
+    if (category) query.category = category;
+    if (isActive !== undefined) query.isActive = isActive === 'true';
+
+    const activities = await Activity.find(query)
+      .sort({ createdAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit);
+
+    const count = await Activity.countDocuments(query);
+    return res.status(200).json({ activities, totalPages: Math.ceil(count / limit), currentPage: page, total: count });
+  } catch (error) {
+    return handleError(res, error, 'getActivities');
+  }
+};
+
+exports.getActivityById = async (req, res) => {
+  try {
+    const activity = await Activity.findById(req.params.id);
+    if (!activity) return res.status(404).json({ error: 'Activity not found.' });
+    return res.status(200).json({ activity });
+  } catch (error) {
+    return handleError(res, error, 'getActivityById');
+  }
+};
+
+exports.createActivity = async (req, res) => {
+  try {
+    const activity = await Activity.create(req.body);
+    return res.status(201).json({ message: 'Activity created successfully.', activity });
+  } catch (error) {
+    return handleError(res, error, 'createActivity');
+  }
+};
+
+exports.updateActivity = async (req, res) => {
+  try {
+    const activity = await Activity.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!activity) return res.status(404).json({ error: 'Activity not found.' });
+    return res.status(200).json({ message: 'Activity updated successfully.', activity });
+  } catch (error) {
+    return handleError(res, error, 'updateActivity');
+  }
+};
+
+exports.deleteActivity = async (req, res) => {
+  try {
+    const activity = await Activity.findById(req.params.id);
+    if (!activity) return res.status(404).json({ error: 'Activity not found.' });
+    await activity.deleteOne();
+    return res.status(200).json({ message: 'Activity deleted successfully.' });
+  } catch (error) {
+    return handleError(res, error, 'deleteActivity');
+  }
+};
+
+// ─── DASHBOARD STATS ──────────────────────────────────────────────────────────
+
+exports.getDashboardStats = async (req, res) => {
+  try {
+    const [
+      totalMovies, activeMovies,
+      totalEvents, activeEvents,
+      totalDining, activeDining,
+      totalPlays, activePlays,
+      totalSports, activeSports,
+      totalActivities, activeActivities
+    ] = await Promise.all([
+      Movie.countDocuments(),
+      Movie.countDocuments({ isActive: true }),
+      Event.countDocuments(),
+      Event.countDocuments({ isActive: true }),
+      Dining.countDocuments(),
+      Dining.countDocuments({ isActive: true }),
+      Play.countDocuments(),
+      Play.countDocuments({ isActive: true }),
+      Sport.countDocuments(),
+      Sport.countDocuments({ isActive: true }),
+      Activity.countDocuments(),
+      Activity.countDocuments({ isActive: true }),
+    ]);
+
+    return res.status(200).json({
+      stats: {
+        totalMovies, activeMovies,
+        totalEvents, activeEvents,
+        totalDining, activeDining,
+        totalPlays, activePlays,
+        totalSports, activeSports,
+        totalActivities, activeActivities,
       },
     });
   } catch (error) {

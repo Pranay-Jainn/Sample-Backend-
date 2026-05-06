@@ -26,7 +26,7 @@ const diningSchema = new mongoose.Schema(
     },
     cuisine: {
       type: String,
-      enum: ['Indian', 'Chinese', 'Italian', 'Mexican', 'Continental', 'Fast Food', 'Cafe', 'Other'],
+      enum: ['Indian', 'Chinese', 'Italian', 'Mexican', 'Continental', 'Fast Food', 'Cafe', 'Japanese', 'Thai', 'Other'],
       default: 'Other',
     },
     priceRange: {
