@@ -1,5 +1,6 @@
 const Movie = require('../../models/Movie');
 const Event = require('../../models/Event');
+const Dining = require('../../models/Dining');
 
 // Helper function to validate and normalize image URLs
 const validateImageUrl = (url) => {
@@ -396,15 +397,124 @@ exports.deleteEvent = async (req, res) => {
   }
 };
 
+// ─── DINING ───────────────────────────────────────────────────────────────────
+
+// GET /api/admin/dining
+exports.getDining = async (req, res) => {
+  try {
+    const { page = 1, limit = 50, search, cuisine, isActive } = req.query;
+
+    const query = {};
+    if (search) query.name = { $regex: search, $options: 'i' };
+    if (cuisine) query.cuisine = cuisine;
+    if (isActive !== undefined) query.isActive = isActive === 'true';
+
+    const dining = await Dining.find(query)
+      .sort({ createdAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit)
+      .populate('createdBy', 'name email');
+
+    const count = await Dining.countDocuments(query);
+
+    return res.status(200).json({
+      dining,
+      totalPages: Math.ceil(count / limit),
+      currentPage: page,
+      total: count,
+    });
+  } catch (error) {
+    return handleError(res, error, 'getDining');
+  }
+};
+
+// GET /api/admin/dining/:id
+exports.getDiningById = async (req, res) => {
+  try {
+    const venue = await Dining.findById(req.params.id).populate('createdBy', 'name email');
+    if (!venue) return res.status(404).json({ error: 'Dining venue not found.' });
+    return res.status(200).json({ dining: venue });
+  } catch (error) {
+    return handleError(res, error, 'getDiningById');
+  }
+};
+
+// POST /api/admin/dining
+exports.createDining = async (req, res) => {
+  try {
+    const { name, description, image, location, cuisine, priceRange, rating, openingHours, tags } = req.body;
+
+    if (!name || !description || !image || !location) {
+      return res.status(400).json({ error: 'Name, description, image, and location are required.' });
+    }
+
+    const venue = await Dining.create({
+      name,
+      description,
+      image,
+      location,
+      cuisine: cuisine || 'Other',
+      priceRange: priceRange || '$$',
+      rating: rating || 0,
+      openingHours: openingHours || '',
+      tags: tags || [],
+      createdBy: req.user._id,
+    });
+
+    return res.status(201).json({ message: 'Dining venue created successfully.', dining: venue });
+  } catch (error) {
+    return handleError(res, error, 'createDining');
+  }
+};
+
+// PUT /api/admin/dining/:id
+exports.updateDining = async (req, res) => {
+  try {
+    const { name, description, image, location, cuisine, priceRange, rating, openingHours, tags, isActive } = req.body;
+    const venue = await Dining.findById(req.params.id);
+    if (!venue) return res.status(404).json({ error: 'Dining venue not found.' });
+
+    if (name !== undefined) venue.name = name;
+    if (description !== undefined) venue.description = description;
+    if (image !== undefined) venue.image = image;
+    if (location !== undefined) venue.location = location;
+    if (cuisine !== undefined) venue.cuisine = cuisine;
+    if (priceRange !== undefined) venue.priceRange = priceRange;
+    if (rating !== undefined) venue.rating = rating;
+    if (openingHours !== undefined) venue.openingHours = openingHours;
+    if (tags !== undefined) venue.tags = tags;
+    if (isActive !== undefined) venue.isActive = isActive;
+
+    await venue.save();
+    return res.status(200).json({ message: 'Dining venue updated successfully.', dining: venue });
+  } catch (error) {
+    return handleError(res, error, 'updateDining');
+  }
+};
+
+// DELETE /api/admin/dining/:id
+exports.deleteDining = async (req, res) => {
+  try {
+    const venue = await Dining.findById(req.params.id);
+    if (!venue) return res.status(404).json({ error: 'Dining venue not found.' });
+    await venue.deleteOne();
+    return res.status(200).json({ message: 'Dining venue deleted successfully.' });
+  } catch (error) {
+    return handleError(res, error, 'deleteDining');
+  }
+};
+
 // ─── DASHBOARD STATS ──────────────────────────────────────────────────────────
 
 exports.getDashboardStats = async (req, res) => {
   try {
-    const [totalMovies, activeMovies, totalEvents, activeEvents] = await Promise.all([
+    const [totalMovies, activeMovies, totalEvents, activeEvents, totalDining, activeDining] = await Promise.all([
       Movie.countDocuments(),
       Movie.countDocuments({ isActive: true }),
       Event.countDocuments(),
       Event.countDocuments({ isActive: true }),
+      Dining.countDocuments(),
+      Dining.countDocuments({ isActive: true }),
     ]);
 
     return res.status(200).json({
@@ -413,6 +523,8 @@ exports.getDashboardStats = async (req, res) => {
         activeMovies,
         totalEvents,
         activeEvents,
+        totalDining,
+        activeDining,
       },
     });
   } catch (error) {

@@ -24,4 +24,11 @@ router.post('/events', controller.createEvent);
 router.put('/events/:id', controller.updateEvent);
 router.delete('/events/:id', controller.deleteEvent);
 
+// Dining routes
+router.get('/dining', controller.getDining);
+router.get('/dining/:id', controller.getDiningById);
+router.post('/dining', controller.createDining);
+router.put('/dining/:id', controller.updateDining);
+router.delete('/dining/:id', controller.deleteDining);
+
 module.exports = router;

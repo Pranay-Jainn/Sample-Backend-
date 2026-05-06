@@ -8,6 +8,8 @@ const connectDB = require("./src/config/db");
 const authRoutes = require("./src/modules/auth/auth.routes");
 const adminRoutes = require("./src/modules/admin/admin.routes");
 const moviesRoutes = require("./src/modules/movies/movies.routes");
+const eventsRoutes = require("./src/modules/events/events.routes");
+const diningRoutes = require("./src/modules/dining/dining.routes");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -39,6 +41,8 @@ app.get("/", (req, res) => {
       auth: "/api/auth",
       admin: "/api/admin",
       movies: "/api/movies",
+      events: "/api/events",
+      dining: "/api/dining",
     },
   });
 });
@@ -46,6 +50,8 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/movies", moviesRoutes);
+app.use("/api/events", eventsRoutes);
+app.use("/api/dining", diningRoutes);
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {
