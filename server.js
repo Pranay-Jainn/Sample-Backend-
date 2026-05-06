@@ -16,13 +16,23 @@ const PORT = process.env.PORT || 5000;
 
 // ─── Security & Middleware ────────────────────────────────────────────────────
 app.use(helmet());
-app.use(
-  cors({
-    origin: [
-      process.env.CLIENT_URL,
-      "http://localhost:3000",
-      "https://nex-tix-frontend.vercel.app",
-    ],
+const allowedOrigins = [
+  "http://localhost:5173", // Vite default
+  "http://localhost:3000",
+  "https://nex-tix-frontend.vercel.app",
+];
+app.use(cors({
+  origin: function (origin, callback) {
+    // allow requests with no origin (like Postman)
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    } else {
+      console.log("Blocked by CORS:", origin);
+      return callback(new Error("Not allowed by CORS"));
+    }
+  },
     credentials: true,
   }),
 );
