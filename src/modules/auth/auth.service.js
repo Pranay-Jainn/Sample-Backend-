@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../../models/User");
-const { sendOTPEmail } = require("../../utils/sendEmail");
+const { sendOTPEmail } = require("../../shared/utils/sendEmail");
 
 const OTP_EXPIRY_MS =
   (parseInt(process.env.OTP_EXPIRY_MINUTES, 10) || 10) * 60 * 1000;
