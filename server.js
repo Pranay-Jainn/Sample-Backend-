@@ -13,6 +13,7 @@ const diningRoutes = require("./src/modules/dining/dining.routes");
 const activitiesRoutes = require("./src/modules/activities/activities.routes");
 const playsRoutes = require("./src/modules/plays/plays.routes");
 const sportsRoutes = require("./src/modules/sports/sports.routes");
+const partnerRoutes = require("./src/modules/partner/partner.routes");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -59,6 +60,7 @@ app.get("/", (req, res) => {
       activities: "/api/activities",
       plays: "/api/plays",
       sports: "/api/sports",
+      partner: "/api/partner",
     },
   });
 });
@@ -71,6 +73,7 @@ app.use("/api/dining", diningRoutes);
 app.use("/api/activities", activitiesRoutes);
 app.use("/api/plays", playsRoutes);
 app.use("/api/sports", sportsRoutes);
+app.use("/api/partner", partnerRoutes);
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {

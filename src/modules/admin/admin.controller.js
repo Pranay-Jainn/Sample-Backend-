@@ -4,6 +4,8 @@ const Dining = require('../../models/Dining');
 const Play = require('../../models/Play');
 const Sport = require('../../models/Sport');
 const Activity = require('../../models/Activity');
+const User = require('../../models/User');
+const { getUserPermissions, getAccessibleResources } = require('../../middleware/permissions');
 
 // Helper function to validate and normalize image URLs
 const validateImageUrl = (url) => {
@@ -721,42 +723,271 @@ exports.deleteActivity = async (req, res) => {
   }
 };
 
-// ─── DASHBOARD STATS ──────────────────────────────────────────────────────────
+// ─── GET ADMIN PERMISSIONS ────────────────────────────────────────────────────
+
+exports.getAdminPermissions = async (req, res) => {
+  try {
+    console.log('🔍 getAdminPermissions called');
+    console.log('🔍 req.user type:', req.user.constructor.name);
+    console.log('🔍 req.user._doc:', req.user._doc);
+    console.log('🔍 req.user.toObject:', typeof req.user.toObject);
+
+    // If admin doesn't have adminType, default to super_admin for backward compatibility
+    const adminType = req.user.adminType || 'super_admin';
+    console.log('🔍 Using adminType:', adminType);
+
+    // Convert Mongoose document to plain object
+    const userObj = req.user.toObject ? req.user.toObject() : req.user;
+    console.log('🔍 userObj after conversion:', {
+      role: userObj.role,
+      adminType: userObj.adminType,
+    });
+
+    // Create a clean user object with adminType
+    const cleanUser = {
+      role: userObj.role,
+      adminType: adminType,
+    };
+    console.log('🔍 cleanUser:', cleanUser);
+
+    const permissions = getUserPermissions(cleanUser);
+    const accessibleResources = getAccessibleResources(cleanUser);
+
+    console.log('🔍 permissions:', permissions);
+    console.log('🔍 accessibleResources:', accessibleResources);
+
+    const response = {
+      adminType,
+      permissions,
+      accessibleResources,
+      displayName: getAdminTypeDisplayName(adminType),
+    };
+
+    console.log('🔍 Sending response:', JSON.stringify(response, null, 2));
+
+    return res.status(200).json(response);
+  } catch (error) {
+    console.error('❌ Error in getAdminPermissions:', error);
+    return handleError(res, error, 'getAdminPermissions');
+  }
+};
+
+// Helper function to get display name for admin type
+const getAdminTypeDisplayName = (adminType) => {
+  const displayNames = {
+    super_admin: 'Super Administrator',
+    movie_admin: 'Movie Administrator',
+    event_admin: 'Event Administrator',
+    dining_admin: 'Dining Administrator',
+    play_admin: 'Play Administrator',
+    sport_admin: 'Sport Administrator',
+    activity_admin: 'Activity Administrator',
+  };
+  return displayNames[adminType] || adminType;
+};
+
+// ─── DASHBOARD STATS (FILTERED BY ADMIN TYPE) ────────────────────────────────
 
 exports.getDashboardStats = async (req, res) => {
   try {
-    const [
-      totalMovies, activeMovies,
-      totalEvents, activeEvents,
-      totalDining, activeDining,
-      totalPlays, activePlays,
-      totalSports, activeSports,
-      totalActivities, activeActivities
-    ] = await Promise.all([
-      Movie.countDocuments(),
-      Movie.countDocuments({ isActive: true }),
-      Event.countDocuments(),
-      Event.countDocuments({ isActive: true }),
-      Dining.countDocuments(),
-      Dining.countDocuments({ isActive: true }),
-      Play.countDocuments(),
-      Play.countDocuments({ isActive: true }),
-      Sport.countDocuments(),
-      Sport.countDocuments({ isActive: true }),
-      Activity.countDocuments(),
-      Activity.countDocuments({ isActive: true }),
-    ]);
+    console.log('🔍 getDashboardStats called');
+    
+    // If admin doesn't have adminType, default to super_admin for backward compatibility
+    const adminType = req.user.adminType || 'super_admin';
+    
+    // Convert Mongoose document to plain object
+    const userObj = req.user.toObject ? req.user.toObject() : req.user;
+    
+    // Create clean user object
+    const cleanUser = {
+      role: userObj.role,
+      adminType: adminType,
+    };
+    
+    console.log('🔍 Getting accessible resources for:', cleanUser);
+    const accessibleResources = getAccessibleResources(cleanUser);
+    console.log('🔍 Accessible resources:', accessibleResources);
 
-    return res.status(200).json({
-      stats: {
-        totalMovies, activeMovies,
-        totalEvents, activeEvents,
-        totalDining, activeDining,
-        totalPlays, activePlays,
-        totalSports, activeSports,
-        totalActivities, activeActivities,
-      },
+    // Initialize stats object
+    const stats = {
+      adminType,
+      displayName: getAdminTypeDisplayName(adminType),
+      accessibleResources,
+    };
+
+    // Fetch stats based on admin permissions
+    const promises = [];
+    
+    if (accessibleResources.includes('movies')) {
+      promises.push(
+        Movie.countDocuments().then(count => ({ totalMovies: count })),
+        Movie.countDocuments({ isActive: true }).then(count => ({ activeMovies: count }))
+      );
+    }
+    
+    if (accessibleResources.includes('events')) {
+      promises.push(
+        Event.countDocuments().then(count => ({ totalEvents: count })),
+        Event.countDocuments({ isActive: true }).then(count => ({ activeEvents: count }))
+      );
+    }
+    
+    if (accessibleResources.includes('dining')) {
+      promises.push(
+        Dining.countDocuments().then(count => ({ totalDining: count })),
+        Dining.countDocuments({ isActive: true }).then(count => ({ activeDining: count }))
+      );
+    }
+    
+    if (accessibleResources.includes('plays')) {
+      promises.push(
+        Play.countDocuments().then(count => ({ totalPlays: count })),
+        Play.countDocuments({ isActive: true }).then(count => ({ activePlays: count }))
+      );
+    }
+    
+    if (accessibleResources.includes('sports')) {
+      promises.push(
+        Sport.countDocuments().then(count => ({ totalSports: count })),
+        Sport.countDocuments({ isActive: true }).then(count => ({ activeSports: count }))
+      );
+    }
+    
+    if (accessibleResources.includes('activities')) {
+      promises.push(
+        Activity.countDocuments().then(count => ({ totalActivities: count })),
+        Activity.countDocuments({ isActive: true }).then(count => ({ activeActivities: count }))
+      );
+    }
+
+    // Super admin can see user stats
+    if (adminType === 'super_admin') {
+      promises.push(
+        User.countDocuments().then(count => ({ totalUsers: count })),
+        User.countDocuments({ isVerified: true }).then(count => ({ verifiedUsers: count }))
+      );
+    }
+
+    const results = await Promise.all(promises);
+    
+    // Merge all results into stats object
+    results.forEach(result => {
+      Object.assign(stats, result);
     });
+
+    // Calculate totals for accessible resources
+    let totalContent = 0;
+    let totalActive = 0;
+
+    if (stats.totalMovies !== undefined) {
+      totalContent += stats.totalMovies;
+      totalActive += stats.activeMovies || 0;
+    }
+    if (stats.totalEvents !== undefined) {
+      totalContent += stats.totalEvents;
+      totalActive += stats.activeEvents || 0;
+    }
+    if (stats.totalDining !== undefined) {
+      totalContent += stats.totalDining;
+      totalActive += stats.activeDining || 0;
+    }
+    if (stats.totalPlays !== undefined) {
+      totalContent += stats.totalPlays;
+      totalActive += stats.activePlays || 0;
+    }
+    if (stats.totalSports !== undefined) {
+      totalContent += stats.totalSports;
+      totalActive += stats.activeSports || 0;
+    }
+    if (stats.totalActivities !== undefined) {
+      totalContent += stats.totalActivities;
+      totalActive += stats.activeActivities || 0;
+    }
+
+    stats.totalContent = totalContent;
+    stats.totalActive = totalActive;
+
+    // Add verification rate for super admin
+    if (stats.totalUsers !== undefined) {
+      stats.verificationRate = stats.totalUsers > 0 
+        ? Math.round((stats.verifiedUsers / stats.totalUsers) * 100) 
+        : 0;
+    }
+
+    // Generate analytics data for accessible resources
+    if (totalContent > 0) {
+      // Calculate peak hours (mock data based on typical patterns)
+      stats.peakHours = [
+        { hour: '10AM', viewers: Math.floor(Math.random() * 500) + 200 },
+        { hour: '12PM', viewers: Math.floor(Math.random() * 800) + 400 },
+        { hour: '2PM', viewers: Math.floor(Math.random() * 600) + 300 },
+        { hour: '4PM', viewers: Math.floor(Math.random() * 700) + 350 },
+        { hour: '6PM', viewers: Math.floor(Math.random() * 1200) + 800 },
+        { hour: '8PM', viewers: Math.floor(Math.random() * 1500) + 1000 },
+        { hour: '10PM', viewers: Math.floor(Math.random() * 900) + 500 },
+      ];
+
+      // Calculate weekly trend (mock data)
+      stats.weeklyTrend = [
+        { day: 'Mon', bookings: Math.floor(Math.random() * 200) + 100 },
+        { day: 'Tue', bookings: Math.floor(Math.random() * 200) + 100 },
+        { day: 'Wed', bookings: Math.floor(Math.random() * 250) + 150 },
+        { day: 'Thu', bookings: Math.floor(Math.random() * 300) + 200 },
+        { day: 'Fri', bookings: Math.floor(Math.random() * 500) + 300 },
+        { day: 'Sat', bookings: Math.floor(Math.random() * 600) + 400 },
+        { day: 'Sun', bookings: Math.floor(Math.random() * 500) + 350 },
+      ];
+
+      // Category breakdown (only for accessible resources)
+      const categoryBreakdown = [];
+      if (stats.totalMovies !== undefined) {
+        categoryBreakdown.push({
+          category: 'Movies',
+          count: stats.totalMovies,
+          percentage: Math.round((stats.totalMovies / totalContent) * 100),
+        });
+      }
+      if (stats.totalEvents !== undefined) {
+        categoryBreakdown.push({
+          category: 'Events',
+          count: stats.totalEvents,
+          percentage: Math.round((stats.totalEvents / totalContent) * 100),
+        });
+      }
+      if (stats.totalDining !== undefined) {
+        categoryBreakdown.push({
+          category: 'Dining',
+          count: stats.totalDining,
+          percentage: Math.round((stats.totalDining / totalContent) * 100),
+        });
+      }
+      if (stats.totalPlays !== undefined) {
+        categoryBreakdown.push({
+          category: 'Plays',
+          count: stats.totalPlays,
+          percentage: Math.round((stats.totalPlays / totalContent) * 100),
+        });
+      }
+      if (stats.totalSports !== undefined) {
+        categoryBreakdown.push({
+          category: 'Sports',
+          count: stats.totalSports,
+          percentage: Math.round((stats.totalSports / totalContent) * 100),
+        });
+      }
+      if (stats.totalActivities !== undefined) {
+        categoryBreakdown.push({
+          category: 'Activities',
+          count: stats.totalActivities,
+          percentage: Math.round((stats.totalActivities / totalContent) * 100),
+        });
+      }
+
+      stats.categoryBreakdown = categoryBreakdown;
+    }
+
+    console.log('🔍 Returning stats:', JSON.stringify(stats, null, 2));
+    return res.status(200).json({ stats });
   } catch (error) {
     return handleError(res, error, 'getDashboardStats');
   }

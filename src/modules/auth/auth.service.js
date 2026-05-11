@@ -43,9 +43,9 @@ const getCooldownSecondsLeft = (lastSentAt) => {
 /**
  * Create a new unverified user and send a signup OTP.
  * If the user already exists but is unverified, resend the OTP.
- * Supports admin signup with phone and secret key.
+ * Supports admin signup with phone, secret key, and admin type selection.
  */
-const signup = async ({ name, email, password, phone, isAdmin, adminSecret }) => {
+const signup = async ({ name, email, password, phone, isAdmin, adminSecret, adminType }) => {
   const passwordErrors = validatePassword(password);
   if (passwordErrors.length > 0) {
     const err = new Error(passwordErrors[0]);
@@ -73,6 +73,14 @@ const signup = async ({ name, email, password, phone, isAdmin, adminSecret }) =>
       err.statusCode = 403;
       throw err;
     }
+
+    // Validate admin type
+    const validAdminTypes = ['super_admin', 'movie_admin', 'event_admin', 'dining_admin', 'play_admin', 'sport_admin', 'activity_admin'];
+    if (!adminType || !validAdminTypes.includes(adminType)) {
+      const err = new Error("Valid admin type is required. Choose from: super_admin, movie_admin, event_admin, dining_admin, play_admin, sport_admin, activity_admin");
+      err.statusCode = 400;
+      throw err;
+    }
   }
 
   const normalizedEmail = email.toLowerCase();
@@ -92,6 +100,7 @@ const signup = async ({ name, email, password, phone, isAdmin, adminSecret }) =>
     existingUser.password = password; // pre-save hook will hash it
     existingUser.phone = phone || existingUser.phone;
     existingUser.role = isAdmin ? "admin" : "user";
+    existingUser.adminType = isAdmin ? adminType : undefined;
     existingUser.isAdminVerified = isAdmin ? true : false;
     existingUser.otp = otp;
     existingUser.otpExpiry = otpExpiry;
@@ -105,6 +114,7 @@ const signup = async ({ name, email, password, phone, isAdmin, adminSecret }) =>
       password,
       phone: phone || undefined,
       role: isAdmin ? "admin" : "user",
+      adminType: isAdmin ? adminType : undefined,
       isAdminVerified: isAdmin ? true : false,
       otp,
       otpExpiry,
@@ -168,6 +178,7 @@ const verifySignupOtp = async ({ email, otp }) => {
       name: user.name, 
       email: user.email,
       role: user.role,
+      adminType: user.adminType,
       phone: user.phone 
     },
   };
@@ -211,6 +222,7 @@ const loginWithPassword = async ({ email, password }) => {
       name: user.name, 
       email: user.email,
       role: user.role,
+      adminType: user.adminType,
       phone: user.phone 
     },
   };
@@ -305,6 +317,7 @@ const verifyLoginOtp = async ({ email, otp }) => {
       name: user.name, 
       email: user.email,
       role: user.role,
+      adminType: user.adminType,
       phone: user.phone 
     },
   };
@@ -472,6 +485,7 @@ const getMe = async (userId) => {
     name: user.name,
     email: user.email,
     role: user.role,
+    adminType: user.adminType,
     phone: user.phone,
     isVerified: user.isVerified,
     createdAt: user.createdAt,

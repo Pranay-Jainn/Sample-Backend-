@@ -37,6 +37,21 @@ const userSchema = new mongoose.Schema(
       enum: ['user', 'admin'],
       default: 'user',
     },
+    adminType: {
+      type: String,
+      enum: ['super_admin', 'movie_admin', 'event_admin', 'dining_admin', 'play_admin', 'sport_admin', 'activity_admin'],
+      // Don't require on existing documents, only validate on new admin signups
+      validate: {
+        validator: function(value) {
+          // If role is admin and this is a new document, adminType is required
+          if (this.role === 'admin' && this.isNew && !value) {
+            return false;
+          }
+          return true;
+        },
+        message: 'Admin type is required for admin users'
+      }
+    },
     isAdminVerified: {
       type: Boolean,
       default: false,

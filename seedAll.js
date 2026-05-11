@@ -26,10 +26,12 @@ const getAdminUser = async () => {
       email: 'admin@nextix.com',
       password: 'password123',
       role: 'admin',
+      adminType: 'super_admin', // NEW: Added admin type
       isVerified: true,
       isAdminVerified: true,
       phone: '1234567890'
     });
+    console.log('✅ Created system admin user');
   }
   return adminUser._id;
 };

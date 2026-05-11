@@ -23,7 +23,7 @@ const handleError = (res, error, context = "") => {
 
 // ─── POST /api/auth/signup ────────────────────────────────────────────────────
 exports.signup = async (req, res) => {
-  const { name, email, password, phone, isAdmin, adminSecret } = req.body;
+  const { name, email, password, phone, isAdmin, adminSecret, adminType } = req.body;
 
   // Debug logging
   console.log('📥 Signup Request Body:', {
@@ -33,6 +33,7 @@ exports.signup = async (req, res) => {
     phone,
     isAdmin,
     adminSecret: adminSecret ? '***' : undefined,
+    adminType,
   });
 
   if (!name || !email || !password) {
@@ -42,7 +43,7 @@ exports.signup = async (req, res) => {
   }
 
   try {
-    const result = await authService.signup({ name, email, password, phone, isAdmin, adminSecret });
+    const result = await authService.signup({ name, email, password, phone, isAdmin, adminSecret, adminType });
     return res.status(201).json({
       message:
         "Account created. Please verify your email with the OTP we sent.",
