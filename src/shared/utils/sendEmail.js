@@ -1,17 +1,7 @@
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 
-const createTransporter = () => {
-  return nodemailer.createTransport({
-    host: process.env.EMAIL_HOST,
-    port: parseInt(process.env.EMAIL_PORT, 10),
-    secure: process.env.EMAIL_PORT === '465',
-    service: "gmail",
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
-  });
-};
+// Initialize Resend with API key
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 const getOtpEmailHTML = (otp, type, name) => {
   const isSignup = type === 'signup';
@@ -86,45 +76,71 @@ const sendOTPEmail = async (to, otp, type = 'signup', name = '') => {
   console.log(`🔑 DEV MODE: OTP for ${to} is: ${otp}`);
   console.log(`=========================================\n`);
 
-  // If SMTP not configured, just log and return (don't throw)
-  if (!process.env.EMAIL_PASS || process.env.EMAIL_PASS.includes('your_')) {
-    console.log(`⚠️ Email not sent because SMTP credentials are not configured.`);
-    return { success: false, reason: 'SMTP not configured' };
+  // Check if Resend API key is configured
+  if (!process.env.RESEND_API_KEY) {
+    console.log(`⚠️ Email not sent because Resend API key is not configured.`);
+    return { success: false, reason: 'Resend API key not configured' };
   }
 
-  // Create transporter and send email without verification
-  // This makes it truly non-blocking
-  const transporter = createTransporter();
-
   try {
-    console.log("📡 Sending email (no verification)...");
+    console.log("📡 Sending email via Resend...");
 
-    const info = await transporter.sendMail({
-      from: process.env.EMAIL_FROM,
-      to,
-      subject:
-        type === 'signup'
-          ? '🎟️ NexTix — Verify Your Email'
-          : type === 'password-reset'
-          ? '🔐 NexTix — Reset Your Password'
-          : '🔐 NexTix — Your Login OTP',
+    const subject =
+      type === 'signup'
+        ? '🎟️ NexTix — Verify Your Email'
+        : type === 'password-reset'
+        ? '🔐 NexTix — Reset Your Password'
+        : '🔐 NexTix — Your Login OTP';
+
+    const data = await resend.emails.send({
+      from: process.env.EMAIL_FROM || 'NexTix <onboarding@resend.dev>',
+      to: [to],
+      subject: subject,
       html: getOtpEmailHTML(otp, type, name),
     });
 
-    console.log("✅ Email sent successfully:", info.messageId);
-    return { success: true, messageId: info.messageId };
+    console.log("✅ Email sent successfully via Resend:", data.id);
+    return { success: true, messageId: data.id };
 
   } catch (error) {
     console.error("❌ Email sending failed:", error.message);
-    console.error("Error details:", {
-      code: error.code,
-      command: error.command,
-      response: error.response,
-    });
+    console.error("Error details:", error);
     
     // Don't throw - just return error info
     return { success: false, error: error.message };
   }
 };
 
-module.exports = { sendOTPEmail };
+// Generic sendEmail function for other use cases (partner requests, etc.)
+const sendEmail = async ({ to, subject, html }) => {
+  console.log(`\n📧 Sending email to: ${to}`);
+  console.log(`📋 Subject: ${subject}\n`);
+
+  // Check if Resend API key is configured
+  if (!process.env.RESEND_API_KEY) {
+    console.log(`⚠️ Email not sent because Resend API key is not configured.`);
+    return { success: false, reason: 'Resend API key not configured' };
+  }
+
+  try {
+    console.log("📡 Sending email via Resend...");
+
+    const data = await resend.emails.send({
+      from: process.env.EMAIL_FROM || 'NexTix <onboarding@resend.dev>',
+      to: [to],
+      subject: subject,
+      html: html,
+    });
+
+    console.log("✅ Email sent successfully via Resend:", data.id);
+    return { success: true, messageId: data.id };
+
+  } catch (error) {
+    console.error("❌ Email sending failed:", error.message);
+    console.error("Error details:", error);
+    
+    return { success: false, error: error.message };
+  }
+};
+
+module.exports = { sendOTPEmail, sendEmail };
