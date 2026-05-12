@@ -72,7 +72,7 @@ const handleError = (res, error, context = '') => {
 // GET /api/admin/movies
 exports.getMovies = async (req, res) => {
   try {
-    const { page = 1, limit = 10, search, genre, isActive } = req.query;
+    const { page = 1, limit = 1000, search, genre, isActive } = req.query;
     
     const query = {};
     if (search) {
@@ -273,7 +273,7 @@ exports.deleteMovie = async (req, res) => {
 // GET /api/admin/events
 exports.getEvents = async (req, res) => {
   try {
-    const { page = 1, limit = 10, search, category, isActive } = req.query;
+    const { page = 1, limit = 1000, search, category, isActive } = req.query;
     
     const query = {};
     if (search) {
@@ -541,7 +541,7 @@ exports.getDashboardStats = async (req, res) => {
 
 exports.getPlays = async (req, res) => {
   try {
-    const { page = 1, limit = 10, search, genre, isActive } = req.query;
+    const { page = 1, limit = 1000, search, genre, isActive } = req.query;
     const query = {};
     if (search) query.title = { $regex: search, $options: 'i' };
     if (genre) query.genre = genre;
@@ -603,7 +603,7 @@ exports.deletePlay = async (req, res) => {
 
 exports.getSports = async (req, res) => {
   try {
-    const { page = 1, limit = 10, search, category, isActive } = req.query;
+    const { page = 1, limit = 1000, search, category, isActive } = req.query;
     const query = {};
     if (search) query.title = { $regex: search, $options: 'i' };
     if (category) query.category = category;
@@ -665,7 +665,7 @@ exports.deleteSport = async (req, res) => {
 
 exports.getActivities = async (req, res) => {
   try {
-    const { page = 1, limit = 10, search, category, isActive } = req.query;
+    const { page = 1, limit = 1000, search, category, isActive } = req.query;
     const query = {};
     if (search) query.title = { $regex: search, $options: 'i' };
     if (category) query.category = category;
