@@ -16,10 +16,7 @@ const createLimiter = (windowMinutes, max, message) =>
       console.log(`⚠️ Rate limit exceeded for IP: ${req.ip}`);
       res.status(429).json({ error: message });
     },
-    // Log each request
-    onLimitReached: (req, res, options) => {
-      console.log(`🚫 Rate limit reached for IP: ${req.ip}`);
-    },
+    // Removed deprecated onLimitReached
   });
 
 const signupLimiter = createLimiter(

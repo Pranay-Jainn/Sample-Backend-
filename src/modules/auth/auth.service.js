@@ -124,10 +124,15 @@ const signup = async ({ name, email, password, phone, isAdmin, adminSecret, admi
     });
   }
 
-  // Send email asynchronously - don't block response
-  sendOTPEmail(normalizedEmail, otp, "signup", name).catch((emailError) => {
-    console.error('⚠️ Email sending failed (non-blocking):', emailError.message);
-  });
+  // Send email synchronously - wait for it to complete
+  try {
+    const emailResult = await sendOTPEmail(normalizedEmail, otp, "signup", name);
+    if (!emailResult.success) {
+      console.error('⚠️ Email sending failed:', emailResult.error || emailResult.reason);
+    }
+  } catch (emailError) {
+    console.error('⚠️ Email sending failed:', emailError.message);
+  }
 
   return { email: normalizedEmail };
 };
@@ -266,10 +271,15 @@ const sendLoginOtp = async ({ email }) => {
   user.otpLastSentAt = new Date();
   await user.save({ validateBeforeSave: false });
 
-  // Send email asynchronously - don't block response
-  sendOTPEmail(email, otp, "login", user.name).catch((emailError) => {
-    console.error('⚠️ Email sending failed (non-blocking):', emailError.message);
-  });
+  // Send email synchronously - wait for it to complete
+  try {
+    const emailResult = await sendOTPEmail(email, otp, "login", user.name);
+    if (!emailResult.success) {
+      console.error('⚠️ Email sending failed:', emailResult.error || emailResult.reason);
+    }
+  } catch (emailError) {
+    console.error('⚠️ Email sending failed:', emailError.message);
+  }
 };
 
 /**
@@ -370,10 +380,15 @@ const resendOtp = async ({ email, type }) => {
   user.otpLastSentAt = new Date();
   await user.save({ validateBeforeSave: false });
 
-  // Send email asynchronously - don't block response
-  sendOTPEmail(email, otp, type, user.name).catch((emailError) => {
-    console.error('⚠️ Email sending failed (non-blocking):', emailError.message);
-  });
+  // Send email synchronously - wait for it to complete
+  try {
+    const emailResult = await sendOTPEmail(email, otp, type, user.name);
+    if (!emailResult.success) {
+      console.error('⚠️ Email sending failed:', emailResult.error || emailResult.reason);
+    }
+  } catch (emailError) {
+    console.error('⚠️ Email sending failed:', emailError.message);
+  }
 };
 
 /**
@@ -414,10 +429,15 @@ const sendPasswordResetOtp = async ({ email }) => {
   user.otpLastSentAt = new Date();
   await user.save({ validateBeforeSave: false });
 
-  // Send email asynchronously - don't block response
-  sendOTPEmail(email, otp, "password-reset", user.name).catch((emailError) => {
-    console.error('⚠️ Email sending failed (non-blocking):', emailError.message);
-  });
+  // Send email synchronously - wait for it to complete
+  try {
+    const emailResult = await sendOTPEmail(email, otp, "password-reset", user.name);
+    if (!emailResult.success) {
+      console.error('⚠️ Email sending failed:', emailResult.error || emailResult.reason);
+    }
+  } catch (emailError) {
+    console.error('⚠️ Email sending failed:', emailError.message);
+  }
 };
 
 /**
