@@ -70,7 +70,7 @@ const userSchema = new mongoose.Schema(
     },
     otpType: {
       type: String,
-      enum: ['signup', 'login'],
+      enum: ['signup', 'login', 'password-reset'],
       select: false,
     },
     otpLastSentAt: {
