@@ -1,10 +1,36 @@
 const { Resend } = require('resend');
+const nodemailer = require('nodemailer');
 
 // Initialize Resend with API key (only if available)
 let resend = null;
 if (process.env.RESEND_API_KEY) {
   resend = new Resend(process.env.RESEND_API_KEY);
 }
+
+// Create SMTP transporter (only if configured)
+let smtpTransporter = null;
+if (process.env.EMAIL_HOST && process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+  smtpTransporter = nodemailer.createTransport({
+    host: process.env.EMAIL_HOST,
+    port: parseInt(process.env.EMAIL_PORT, 10) || 587,
+    secure: process.env.EMAIL_PORT === '465',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+}
+
+// Determine which email service to use
+const getEmailService = () => {
+  // Priority: Resend > SMTP
+  if (process.env.RESEND_API_KEY && resend) {
+    return 'resend';
+  } else if (smtpTransporter) {
+    return 'smtp';
+  }
+  return null;
+};
 
 const getOtpEmailHTML = (otp, type, name) => {
   const isSignup = type === 'signup';
@@ -79,39 +105,82 @@ const sendOTPEmail = async (to, otp, type = 'signup', name = '') => {
   console.log(`🔑 DEV MODE: OTP for ${to} is: ${otp}`);
   console.log(`=========================================\n`);
 
-  // Check if Resend API key is configured
-  if (!process.env.RESEND_API_KEY || !resend) {
-    console.log(`⚠️ Email not sent because Resend API key is not configured.`);
-    console.log(`⚠️ Please set RESEND_API_KEY environment variable.`);
-    return { success: false, reason: 'Resend API key not configured' };
+  const emailService = getEmailService();
+
+  // Check if any email service is configured
+  if (!emailService) {
+    console.log(`⚠️ Email not sent - No email service configured.`);
+    console.log(`⚠️ Please set either RESEND_API_KEY or SMTP credentials.`);
+    return { success: false, reason: 'No email service configured' };
   }
 
+  const subject =
+    type === 'signup'
+      ? '🎟️ NexTix — Verify Your Email'
+      : type === 'password-reset'
+      ? '🔐 NexTix — Reset Your Password'
+      : '🔐 NexTix — Your Login OTP';
+
+  const htmlContent = getOtpEmailHTML(otp, type, name);
+
+  // Try Resend first
+  if (emailService === 'resend') {
+    try {
+      console.log("📡 Sending email via Resend...");
+
+      const data = await resend.emails.send({
+        from: process.env.EMAIL_FROM || 'NexTix <onboarding@resend.dev>',
+        to: [to],
+        subject: subject,
+        html: htmlContent,
+      });
+
+      console.log("✅ Email sent successfully via Resend:", data.id);
+      return { success: true, messageId: data.id, service: 'resend' };
+
+    } catch (error) {
+      console.error("❌ Resend failed:", error.message);
+      
+      // Fallback to SMTP if available
+      if (smtpTransporter) {
+        console.log("🔄 Falling back to SMTP...");
+        return sendViaSMTP(to, subject, htmlContent);
+      }
+      
+      return { success: false, error: error.message, service: 'resend' };
+    }
+  }
+
+  // Use SMTP
+  if (emailService === 'smtp') {
+    return sendViaSMTP(to, subject, htmlContent);
+  }
+};
+
+// Helper function to send via SMTP
+const sendViaSMTP = async (to, subject, html) => {
   try {
-    console.log("📡 Sending email via Resend...");
+    console.log("📡 Sending email via SMTP...");
 
-    const subject =
-      type === 'signup'
-        ? '🎟️ NexTix — Verify Your Email'
-        : type === 'password-reset'
-        ? '🔐 NexTix — Reset Your Password'
-        : '🔐 NexTix — Your Login OTP';
-
-    const data = await resend.emails.send({
-      from: process.env.EMAIL_FROM || 'NexTix <onboarding@resend.dev>',
-      to: [to],
-      subject: subject,
-      html: getOtpEmailHTML(otp, type, name),
+    const info = await smtpTransporter.sendMail({
+      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      to,
+      subject,
+      html,
     });
 
-    console.log("✅ Email sent successfully via Resend:", data.id);
-    return { success: true, messageId: data.id };
+    console.log("✅ Email sent successfully via SMTP:", info.messageId);
+    return { success: true, messageId: info.messageId, service: 'smtp' };
 
   } catch (error) {
-    console.error("❌ Email sending failed:", error.message);
-    console.error("Error details:", error);
+    console.error("❌ SMTP failed:", error.message);
+    console.error("Error details:", {
+      code: error.code,
+      command: error.command,
+      response: error.response,
+    });
     
-    // Don't throw - just return error info
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, service: 'smtp' };
   }
 };
 
@@ -120,31 +189,46 @@ const sendEmail = async ({ to, subject, html }) => {
   console.log(`\n📧 Sending email to: ${to}`);
   console.log(`📋 Subject: ${subject}\n`);
 
-  // Check if Resend API key is configured
-  if (!process.env.RESEND_API_KEY || !resend) {
-    console.log(`⚠️ Email not sent because Resend API key is not configured.`);
-    console.log(`⚠️ Please set RESEND_API_KEY environment variable.`);
-    return { success: false, reason: 'Resend API key not configured' };
+  const emailService = getEmailService();
+
+  // Check if any email service is configured
+  if (!emailService) {
+    console.log(`⚠️ Email not sent - No email service configured.`);
+    console.log(`⚠️ Please set either RESEND_API_KEY or SMTP credentials.`);
+    return { success: false, reason: 'No email service configured' };
   }
 
-  try {
-    console.log("📡 Sending email via Resend...");
+  // Try Resend first
+  if (emailService === 'resend') {
+    try {
+      console.log("📡 Sending email via Resend...");
 
-    const data = await resend.emails.send({
-      from: process.env.EMAIL_FROM || 'NexTix <onboarding@resend.dev>',
-      to: [to],
-      subject: subject,
-      html: html,
-    });
+      const data = await resend.emails.send({
+        from: process.env.EMAIL_FROM || 'NexTix <onboarding@resend.dev>',
+        to: [to],
+        subject: subject,
+        html: html,
+      });
 
-    console.log("✅ Email sent successfully via Resend:", data.id);
-    return { success: true, messageId: data.id };
+      console.log("✅ Email sent successfully via Resend:", data.id);
+      return { success: true, messageId: data.id, service: 'resend' };
 
-  } catch (error) {
-    console.error("❌ Email sending failed:", error.message);
-    console.error("Error details:", error);
-    
-    return { success: false, error: error.message };
+    } catch (error) {
+      console.error("❌ Resend failed:", error.message);
+      
+      // Fallback to SMTP if available
+      if (smtpTransporter) {
+        console.log("🔄 Falling back to SMTP...");
+        return sendViaSMTP(to, subject, html);
+      }
+      
+      return { success: false, error: error.message, service: 'resend' };
+    }
+  }
+
+  // Use SMTP
+  if (emailService === 'smtp') {
+    return sendViaSMTP(to, subject, html);
   }
 };
 
