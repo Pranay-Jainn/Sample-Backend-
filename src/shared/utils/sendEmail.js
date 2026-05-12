@@ -1,7 +1,10 @@
 const { Resend } = require('resend');
 
-// Initialize Resend with API key
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Initialize Resend with API key (only if available)
+let resend = null;
+if (process.env.RESEND_API_KEY) {
+  resend = new Resend(process.env.RESEND_API_KEY);
+}
 
 const getOtpEmailHTML = (otp, type, name) => {
   const isSignup = type === 'signup';
@@ -77,8 +80,9 @@ const sendOTPEmail = async (to, otp, type = 'signup', name = '') => {
   console.log(`=========================================\n`);
 
   // Check if Resend API key is configured
-  if (!process.env.RESEND_API_KEY) {
+  if (!process.env.RESEND_API_KEY || !resend) {
     console.log(`⚠️ Email not sent because Resend API key is not configured.`);
+    console.log(`⚠️ Please set RESEND_API_KEY environment variable.`);
     return { success: false, reason: 'Resend API key not configured' };
   }
 
@@ -117,8 +121,9 @@ const sendEmail = async ({ to, subject, html }) => {
   console.log(`📋 Subject: ${subject}\n`);
 
   // Check if Resend API key is configured
-  if (!process.env.RESEND_API_KEY) {
+  if (!process.env.RESEND_API_KEY || !resend) {
     console.log(`⚠️ Email not sent because Resend API key is not configured.`);
+    console.log(`⚠️ Please set RESEND_API_KEY environment variable.`);
     return { success: false, reason: 'Resend API key not configured' };
   }
 
