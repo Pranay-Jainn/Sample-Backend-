@@ -9,6 +9,43 @@ const partnerRequestSchema = new mongoose.Schema(
       required: true,
     },
     
+    // ─── ORGANIZATION INFO (NEW - Multi-tenant architecture) ─────────────────────
+    organizationName: {
+      type: String,
+      trim: true,
+      // Name for the organization to be created
+    },
+    organizationSlug: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      // Auto-generated slug for organization
+    },
+    businessType: {
+      type: String,
+      enum: ['individual', 'company', 'partnership', 'trust', 'other'],
+      // Business entity type
+    },
+    gstNumber: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      // GST registration number
+    },
+    panNumber: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      // PAN card number
+    },
+    businessAddress: {
+      street: { type: String, trim: true },
+      city: { type: String, trim: true },
+      state: { type: String, trim: true },
+      country: { type: String, trim: true, default: 'India' },
+      pincode: { type: String, trim: true },
+    },
+    
     // Basic Event Details
     eventName: {
       type: String,
@@ -83,10 +120,22 @@ const partnerRequestSchema = new mongoose.Schema(
       trim: true,
     },
     
-    // Assigned admin type (if approved)
+    // Assigned admin type (if approved) - OLD SYSTEM
     assignedAdminType: {
       type: String,
       enum: ['movie_admin', 'event_admin', 'dining_admin', 'play_admin', 'sport_admin', 'activity_admin', 'super_admin'],
+    },
+    
+    // ─── NEW ORGANIZATION SYSTEM ─────────────────────────────────────────────────
+    createdOrganization: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization',
+      // Organization created after approval
+    },
+    assignedRole: {
+      type: String,
+      enum: ['ORGANIZATION_OWNER', 'ORGANIZATION_MANAGER', 'EVENT_MANAGER', 'CONTENT_MANAGER', 'SUPPORT_STAFF'],
+      // Role assigned in the organization (typically ORGANIZATION_OWNER)
     },
   },
   {
@@ -98,6 +147,9 @@ const partnerRequestSchema = new mongoose.Schema(
 partnerRequestSchema.index({ userId: 1 });
 partnerRequestSchema.index({ status: 1 });
 partnerRequestSchema.index({ createdAt: -1 });
+// NEW: Organization tracking
+partnerRequestSchema.index({ createdOrganization: 1 });
+partnerRequestSchema.index({ organizationName: 1 });
 
 const PartnerRequest = mongoose.model('PartnerRequest', partnerRequestSchema);
 

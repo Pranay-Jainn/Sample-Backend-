@@ -37,6 +37,8 @@ const userSchema = new mongoose.Schema(
       enum: ['user', 'admin'],
       default: 'user',
     },
+    
+    // ─── OLD ADMIN SYSTEM (DEPRECATED - Keep for backward compatibility) ────────
     adminType: {
       type: String,
       enum: ['super_admin', 'movie_admin', 'event_admin', 'dining_admin', 'play_admin', 'sport_admin', 'activity_admin'],
@@ -55,6 +57,24 @@ const userSchema = new mongoose.Schema(
     isAdminVerified: {
       type: Boolean,
       default: false,
+    },
+    
+    // ─── NEW ORGANIZATION SYSTEM (Multi-tenant architecture) ────────────────────
+    currentOrganization: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization',
+      // Nullable - users without organizations are regular users
+      // Users with organizations are organization members
+      index: true,
+    },
+    
+    // ─── Activity Tracking ──────────────────────────────────────────────────────
+    lastLoginAt: {
+      type: Date,
+    },
+    loginCount: {
+      type: Number,
+      default: 0,
     },
     isVerified: {
       type: Boolean,
@@ -110,8 +130,27 @@ userSchema.methods.isOtpValid = function (candidateOtp) {
   return true;
 };
 
+// ─── Instance Method: Update Login Activity ───────────────────────────────────
+userSchema.methods.updateLoginActivity = async function () {
+  this.lastLoginAt = new Date();
+  this.loginCount = (this.loginCount || 0) + 1;
+  return await this.save();
+};
+
+// ─── Instance Method: Check Organization Membership ───────────────────────────
+userSchema.methods.hasOrganization = function () {
+  return !!this.currentOrganization;
+};
+
+// ─── Instance Method: Is Super Admin ──────────────────────────────────────────
+userSchema.methods.isSuperAdmin = function () {
+  return this.role === 'admin' && this.adminType === 'super_admin';
+};
+
 // ─── Indexes ──────────────────────────────────────────────────────────────────
 // unique: true on email field already creates an index.
+userSchema.index({ currentOrganization: 1 }); // Query users by organization
+userSchema.index({ role: 1, isAdminVerified: 1 }); // Query verified admins
 
 const User = mongoose.model('User', userSchema);
 

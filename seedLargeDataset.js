@@ -43,7 +43,7 @@ const seedMovies = async (adminId) => {
   
   const movieTitles = [
     'The Quantum Paradox', 'Shadows of Tomorrow', 'Eternal Sunshine', 'The Last Frontier',
-    'Midnight in Paris', 'The Grand Budapest Hotel', 'Inception Dreams', 'Interstellar Journey',
+    'Midnight in Paris', 'The Prestige Returns', 'Inception Dreams', 'Interstellar Journey',
     'The Dark Knight Returns', 'Pulp Fiction Reloaded', 'The Shawshank Redemption 2',
     'Forrest Gump Legacy', 'The Matrix Resurrections', 'Fight Club Revolution',
     'The Godfather Chronicles', 'Schindler\'s List Remembered', 'The Lord of the Rings: New Age',

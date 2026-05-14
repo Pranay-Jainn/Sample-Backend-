@@ -6,6 +6,7 @@ const Sport = require('../../models/Sport');
 const Activity = require('../../models/Activity');
 const User = require('../../models/User');
 const { getUserPermissions, getAccessibleResources } = require('../../middleware/permissions');
+const { addOrganizationScope, attachOrganization } = require('../../utils/scopedQuery');
 
 // Helper function to validate and normalize image URLs
 const validateImageUrl = (url) => {
@@ -85,11 +86,15 @@ exports.getMovies = async (req, res) => {
       query.isActive = isActive === 'true';
     }
 
+    // Add organization scope
+    addOrganizationScope(query, req);
+
     const movies = await Movie.find(query)
       .sort({ createdAt: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit)
-      .populate('createdBy', 'name email');
+      .populate('createdBy', 'name email')
+      .populate('organization', 'name slug');
 
     const count = await Movie.countDocuments(query);
 
@@ -153,7 +158,8 @@ exports.createMovie = async (req, res) => {
       });
     }
 
-    const movie = await Movie.create({
+    // Prepare movie data
+    const movieData = {
       title,
       description,
       poster: posterValidation.url,
@@ -169,9 +175,28 @@ exports.createMovie = async (req, res) => {
       cast: cast || [],
       director: director || undefined,
       createdBy: req.user._id,
-    });
+    };
 
-    console.log('✅ Movie created:', movie.title, '| Type:', movie.releaseType, '| Poster:', movie.poster);
+    // Attach organization and set moderation status
+    attachOrganization(movieData, req);
+    
+    // Set moderation status based on organization trust
+    if (req.organization && req.organization.autoPublish) {
+      movieData.moderationStatus = 'approved';
+      movieData.isPublished = true;
+      movieData.publishedAt = new Date();
+    } else if (req.organization) {
+      movieData.moderationStatus = 'pending';
+      movieData.isPublished = false;
+    } else {
+      // Legacy: no organization (backward compatibility)
+      movieData.moderationStatus = 'approved';
+      movieData.isPublished = true;
+    }
+
+    const movie = await Movie.create(movieData);
+
+    console.log('✅ Movie created:', movie.title, '| Org:', movie.organization || 'none', '| Status:', movie.moderationStatus);
 
     return res.status(201).json({
       message: 'Movie created successfully.',
@@ -223,6 +248,9 @@ exports.updateMovie = async (req, res) => {
     // Update other fields
     if (title !== undefined) movie.title = title;
     if (description !== undefined) movie.description = description;
+    
+    // Track who updated
+    movie.updatedBy = req.user._id;
     if (trailerUrl !== undefined) movie.trailerUrl = trailerUrl;
     if (duration !== undefined) movie.duration = duration;
     if (genre !== undefined) movie.genre = Array.isArray(genre) ? genre : [genre];
@@ -286,11 +314,15 @@ exports.getEvents = async (req, res) => {
       query.isActive = isActive === 'true';
     }
 
+    // Add organization scope
+    addOrganizationScope(query, req);
+
     const events = await Event.find(query)
       .sort({ date: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit)
-      .populate('createdBy', 'name email');
+      .populate('createdBy', 'name email')
+      .populate('organization', 'name slug');
 
     const count = await Event.countDocuments(query);
 
@@ -331,7 +363,8 @@ exports.createEvent = async (req, res) => {
       });
     }
 
-    const event = await Event.create({
+    // Prepare event data
+    const eventData = {
       title,
       description,
       image,
@@ -340,7 +373,24 @@ exports.createEvent = async (req, res) => {
       price,
       category,
       createdBy: req.user._id,
-    });
+    };
+
+    // Attach organization and set moderation status
+    attachOrganization(eventData, req);
+    
+    if (req.organization && req.organization.autoPublish) {
+      eventData.moderationStatus = 'approved';
+      eventData.isPublished = true;
+      eventData.publishedAt = new Date();
+    } else if (req.organization) {
+      eventData.moderationStatus = 'pending';
+      eventData.isPublished = false;
+    } else {
+      eventData.moderationStatus = 'approved';
+      eventData.isPublished = true;
+    }
+
+    const event = await Event.create(eventData);
 
     return res.status(201).json({
       message: 'Event created successfully.',
@@ -366,6 +416,9 @@ exports.updateEvent = async (req, res) => {
     if (title !== undefined) event.title = title;
     if (description !== undefined) event.description = description;
     if (image !== undefined) event.image = image;
+    
+    // Track who updated
+    event.updatedBy = req.user._id;
     if (location !== undefined) event.location = location;
     if (date !== undefined) event.date = date;
     if (price !== undefined) event.price = price;

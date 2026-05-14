@@ -42,10 +42,49 @@ const eventSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    
+    // ─── OWNERSHIP & ORGANIZATION (Multi-tenant architecture) ────────────────────
+    organization: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization',
+      // Optional for backward compatibility with existing events
+      index: true,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
+    },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    
+    // ─── MODERATION & PUBLISHING ─────────────────────────────────────────────────
+    moderationStatus: {
+      type: String,
+      enum: ['draft', 'pending', 'approved', 'rejected'],
+      default: 'approved', // Default to approved for backward compatibility
+      index: true,
+    },
+    moderatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    moderatedAt: {
+      type: Date,
+    },
+    moderationNotes: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Moderation notes cannot exceed 500 characters'],
+    },
+    publishedAt: {
+      type: Date,
+    },
+    isPublished: {
+      type: Boolean,
+      default: true, // Default to published for backward compatibility
     },
   },
   {
@@ -58,6 +97,11 @@ eventSchema.index({ title: 1 });
 eventSchema.index({ date: -1 });
 eventSchema.index({ location: 1 });
 eventSchema.index({ isActive: 1 });
+// NEW: Multi-tenant indexes
+eventSchema.index({ organization: 1, isActive: 1 });
+eventSchema.index({ organization: 1, date: -1 });
+eventSchema.index({ organization: 1, moderationStatus: 1 });
+eventSchema.index({ moderationStatus: 1, createdAt: -1 });
 
 const Event = mongoose.model('Event', eventSchema);
 

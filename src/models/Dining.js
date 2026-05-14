@@ -53,10 +53,48 @@ const diningSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    
+    // ─── OWNERSHIP & ORGANIZATION (Multi-tenant architecture) ────────────────────
+    organization: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization',
+      index: true,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
+    },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    
+    // ─── MODERATION & PUBLISHING ─────────────────────────────────────────────────
+    moderationStatus: {
+      type: String,
+      enum: ['draft', 'pending', 'approved', 'rejected'],
+      default: 'approved',
+      index: true,
+    },
+    moderatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    moderatedAt: {
+      type: Date,
+    },
+    moderationNotes: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Moderation notes cannot exceed 500 characters'],
+    },
+    publishedAt: {
+      type: Date,
+    },
+    isPublished: {
+      type: Boolean,
+      default: true,
     },
   },
   {
@@ -68,6 +106,11 @@ diningSchema.index({ name: 1 });
 diningSchema.index({ cuisine: 1 });
 diningSchema.index({ location: 1 });
 diningSchema.index({ isActive: 1 });
+// NEW: Multi-tenant indexes
+diningSchema.index({ organization: 1, isActive: 1 });
+diningSchema.index({ organization: 1, createdAt: -1 });
+diningSchema.index({ organization: 1, moderationStatus: 1 });
+diningSchema.index({ moderationStatus: 1, createdAt: -1 });
 
 const Dining = mongoose.model('Dining', diningSchema);
 

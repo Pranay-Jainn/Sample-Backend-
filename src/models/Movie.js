@@ -90,10 +90,51 @@ const movieSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    
+    // ─── OWNERSHIP & ORGANIZATION (Multi-tenant architecture) ────────────────────
+    organization: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization',
+      // Optional for backward compatibility with existing movies
+      // Will be required for new movies after migration
+      index: true,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
+    },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      // Track who last updated this movie
+    },
+    
+    // ─── MODERATION & PUBLISHING ─────────────────────────────────────────────────
+    moderationStatus: {
+      type: String,
+      enum: ['draft', 'pending', 'approved', 'rejected'],
+      default: 'approved', // Default to approved for backward compatibility
+      index: true,
+    },
+    moderatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    moderatedAt: {
+      type: Date,
+    },
+    moderationNotes: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Moderation notes cannot exceed 500 characters'],
+    },
+    publishedAt: {
+      type: Date,
+    },
+    isPublished: {
+      type: Boolean,
+      default: true, // Default to published for backward compatibility
     },
   },
   {
@@ -106,6 +147,11 @@ movieSchema.index({ title: 1 });
 movieSchema.index({ genre: 1 });
 movieSchema.index({ releaseDate: -1 });
 movieSchema.index({ isActive: 1 });
+// NEW: Multi-tenant indexes
+movieSchema.index({ organization: 1, isActive: 1 }); // Query org's active movies
+movieSchema.index({ organization: 1, createdAt: -1 }); // Query org's movies by date
+movieSchema.index({ organization: 1, moderationStatus: 1 }); // Query org's movies by moderation
+movieSchema.index({ moderationStatus: 1, createdAt: -1 }); // Super admin moderation queue
 
 const Movie = mongoose.model('Movie', movieSchema);
 
